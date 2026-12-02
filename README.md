@@ -19,11 +19,11 @@ Unity license.
 
 ## Install with mise
 
-Use a recent mise release with the Packslip backend. To install the latest
-published version, including Unity's prereleases:
+Use a recent mise release with the Packslip backend to install the latest
+stable release available through mise:
 
 ```sh
-mise use 'packslip:github.com/capyvara/unity-cli-packslip[prerelease=true]@latest'
+mise use 'packslip:github.com/capyvara/unity-cli-packslip@latest'
 ```
 
 Or add this to `mise.toml` (with an optional workflow signer pin):
@@ -31,7 +31,6 @@ Or add this to `mise.toml` (with an optional workflow signer pin):
 ```toml
 [tools."packslip:github.com/capyvara/unity-cli-packslip"]
 version = "latest"
-prerelease = true
 workflow = "release.yml@refs/heads/main"
 ```
 
@@ -42,17 +41,12 @@ mise install
 mise exec -- unity --version
 ```
 
-Mise excludes prereleases by default. While this repository has only prereleases,
-omitting `prerelease=true` produces `no versions found`; GitHub's
-`/releases/latest` endpoint also returns HTTP 404. A separate `latest` tag is not
-needed. Once stable versions are published, the plain tool name can select them.
-
 Only Unity versions with a signed release in this repository are available.
 Fresh releases may be hidden from `latest` and `mise ls-remote` by mise's
 `minimum_release_age` setting; an exact version installs immediately. To opt into
 fresh releases for one invocation, prefix the command with
 `MISE_MINIMUM_RELEASE_AGE=0s`.
-For reproducible installs, use an exact version such as `1.0.0-beta.13` or generate
+For reproducible installs, use an exact version such as `1.0.1` or generate
 and commit `mise.lock` with `mise lock`, then use `mise install --locked`.
 
 The `workflow` option pins the repository's release workflow on `main`.
@@ -81,12 +75,12 @@ Packslip and the workflow linter are pinned in `mise.toml`.
 mise trust
 mise install
 mise run check
-mise run prepare 1.0.0-beta.13
+mise run prepare 1.0.1
 ```
 
 Preparation downloads the exact version's `latest.json` (not a moving channel
 manifest), verifies all six original binaries, and writes these files under
-`build/1.0.0-beta.13/`:
+`build/1.0.1/`:
 
 - `release.toml`: Packslip input with platform mappings and original CDN URLs.
 - `upstream-manifest.json`: the Unity manifest whose checksums were checked.
@@ -103,20 +97,20 @@ To create a local test bundle without publishing to a transparency log:
 mkdir -p work/local-signing
 mise exec -- packslip keygen --out work/local-signing/release.key
 mise exec -- packslip create \
-  --manifest build/1.0.0-beta.13/release.toml \
+  --manifest build/1.0.1/release.toml \
   --attested-by repackager \
-  --evidence checksum-file-over-tls=https://public-cdn.cloud.unity3d.com/hub/prod/cli/1.0.0-beta.13/latest.json \
+  --evidence checksum-file-over-tls=https://public-cdn.cloud.unity3d.com/hub/prod/cli/1.0.1/latest.json \
   --key work/local-signing/release.key --no-log \
-  --out build/1.0.0-beta.13/local-packslip
+  --out build/1.0.1/local-packslip
 mise exec -- packslip verify \
-  build/1.0.0-beta.13/local-packslip/packslip.sigstore.json \
+  build/1.0.1/local-packslip/packslip.sigstore.json \
   --pubkey work/local-signing/release.pub --allow-unlogged \
-  --artifact build/1.0.0-beta.13/unity-darwin-arm64 \
-  --artifact build/1.0.0-beta.13/unity-darwin-x64 \
-  --artifact build/1.0.0-beta.13/unity-linux-arm64 \
-  --artifact build/1.0.0-beta.13/unity-linux-x64 \
-  --artifact build/1.0.0-beta.13/unity-windows-arm64.exe \
-  --artifact build/1.0.0-beta.13/unity-windows-x64.exe
+  --artifact build/1.0.1/unity-darwin-arm64 \
+  --artifact build/1.0.1/unity-darwin-x64 \
+  --artifact build/1.0.1/unity-linux-arm64 \
+  --artifact build/1.0.1/unity-linux-x64 \
+  --artifact build/1.0.1/unity-windows-arm64.exe \
+  --artifact build/1.0.1/unity-windows-x64.exe
 ```
 
 The generated key and test bundle stay in ignored directories. These local tests
@@ -166,11 +160,11 @@ Preparation also checks `GLIBC_MIN` in Unity's official installer against
 `scripts/prepare_release.py`. A changed or missing value stops publication for
 maintainer review of the Linux requirements.
 
-After the first publication, validate real mise discovery and installation:
+To verify a published stable release through mise:
 
 ```sh
-mise ls-remote 'packslip:github.com/capyvara/unity-cli-packslip[prerelease=true,workflow=release.yml@refs/heads/main]'
-mise use 'packslip:github.com/capyvara/unity-cli-packslip[workflow=release.yml@refs/heads/main]@1.0.0-beta.13'
+mise ls-remote 'packslip:github.com/capyvara/unity-cli-packslip[workflow=release.yml@refs/heads/main]'
+mise use 'packslip:github.com/capyvara/unity-cli-packslip[workflow=release.yml@refs/heads/main]@1.0.1'
 mise exec -- unity --version
 ```
 
